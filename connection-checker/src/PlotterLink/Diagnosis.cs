@@ -13,6 +13,7 @@ namespace PlotterLink
         public Level Level; public string Title, Advice, Technical;
         public PortInfo Port;       // null when nothing can be sent
         public PortInfo Alternative; // the installed Windows printer on the same port, if any
+        public Device Device;
         public override string ToString() { return Title; }
     }
 
@@ -29,7 +30,7 @@ namespace PlotterLink
         static Finding One(Device d, IList<Device> all)
         {
             string id = Id(d), chip = Chip(id);
-            var f = new Finding { Technical = Technical(d, id, chip) };
+            var f = new Finding { Device = d, Technical = Technical(d, id, chip) };
 
             if (d.Problem != 0) return Broken(d, id, chip, f);
 

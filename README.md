@@ -10,6 +10,7 @@ Cut straight from CorelDRAW to your vinyl cutter. Select a design, press **Cut**
 
 - [`corel-plugin`](corel-plugin): adds a Cut button to CorelDRAW X7 and newer, and a cutter window that sends the design to the plotter. The window also opens PLT files without CorelDRAW.
 - [`connection-checker`](connection-checker): a small Windows tool that finds the plotter, says what is missing and cuts a 10 mm test square.
+- [`driver-setup`](driver-setup): sets up the Windows printer or driver a plotter needs, with or without internet.
 
 ## What you need
 
@@ -17,7 +18,7 @@ Cut straight from CorelDRAW to your vinyl cutter. Select a design, press **Cut**
 - CorelDRAW X7 or newer. CorelDRAW Standard does not support plugins.
 - A plotter that accepts HPGL, connected through a USB printer port or a COM port.
 
-Some plotters also need the Windows driver for their USB chip. The app does not install drivers.
+If Windows shows no printer or COM port for your plotter, use the [driver setup](docs/install-drivers.md).
 
 ## Install
 
