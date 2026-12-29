@@ -11,4 +11,4 @@ Shares [`PlotterLink`](../connection-checker/src/PlotterLink) with the connectio
 
 Build on Linux with `./build.sh [output folder]`, then run `mono Tests.exe` there. `Demo.exe` opens the window with made-up devices. The first build downloads Microsoft's .NET 4.0 reference files.
 
-Not yet run on real Windows.
+One tester reports that it works on a Windows PC that already had plotter drivers. Not yet run on a fresh PC.
