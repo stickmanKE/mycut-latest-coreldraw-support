@@ -25,4 +25,4 @@ There is no ready-made download here yet. To build the installer yourself, follo
 
 ## License
 
-[MIT](LICENSE): free to use, change and share.
+[MIT](LICENSE): free to use, change and share. Two files are based on other work, see [third-party notices](THIRD-PARTY-NOTICES.md).
