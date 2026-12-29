@@ -4,7 +4,7 @@ Cut straight from CorelDRAW to your vinyl cutter. Select a design, press **Cut**
 
 > This is an independent project. It is not made by, affiliated with or endorsed by MYCut or Corel, and it contains no MYCut code.
 
-**Status: early test build.** It loads in CorelDRAW 2025 and exports designs at the right size. It has not yet been confirmed on a real plotter, so try scrap vinyl first.
+**Status: early test build.** It loads in CorelDRAW 2025 and exports designs at the right size. It has cut the 10 mm test square on one plotter, an EXTREME ECT1200. A full design has not been confirmed yet, so try scrap vinyl first.
 
 ## What's in here
 
