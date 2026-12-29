@@ -1,0 +1,42 @@
+# Install the CorelDRAW cutter plugin
+
+> **Test version.** It works in CorelDRAW 2025, but no cut on a real plotter has been confirmed yet. Use scrap vinyl first.
+
+## Before you start
+
+- Windows 10 or 11.
+- CorelDRAW Graphics Suite X7 or newer. CorelDRAW Standard does not support plugins.
+- A vinyl cutter that accepts HPGL, connected by USB or a serial cable.
+
+## Install
+
+1. Download `CutterPluginSetup.zip` from the [Releases page](https://github.com/stickmanKE/mycut-latest-coreldraw-support/releases) and extract it.
+2. Save your work and close CorelDRAW.
+3. Run `CutterPluginSetup.exe`. Windows may warn you because the file is not signed. If you downloaded it from the page above, choose **More info**, then **Run anyway**.
+4. Tick your CorelDRAW version and press **Install**. If it is not listed, press **Not listed?** and find `CorelDRW.exe`.
+5. Start CorelDRAW. The **Cut** button is on the standard toolbar, and the panel is under **Window > Dockers > Cutter**.
+
+If neither appears, export any custom toolbars, then hold **F8** while CorelDRAW starts. This resets your workspace.
+
+## Your first cut
+
+1. Switch the plotter on and plug it in.
+2. Select a design in CorelDRAW and press **Cut**.
+3. Choose your plotter. Not sure which one it is? Unplug it, press **Refresh**, and see which entry disappears.
+4. Put scrap vinyl in the plotter and press **Test square**. Measure the square: it should be 10 mm on each side.
+5. If the square is right, check the size and preview of your design, then press **Cut now**.
+
+## If something goes wrong
+
+| Problem | Try this |
+| --- | --- |
+| The plotter is not in the list | Use a short USB cable without a hub, switch the plotter off and on, then press **Refresh**. If a driver is missing, the window says so. |
+| Nothing moves on a COM port | Try 38400 baud instead of 9600, then try **Hardware (RTS/CTS)** flow control. |
+| The design comes out back to front | Turn **Mirror** off. It is only for heat transfer vinyl. |
+| Corners are rounded | Turn **Blade offset** on, unless your plotter already has its own offset setting. |
+| Shapes do not close fully | Turn **Overcut** on. |
+| The same line is cut twice | Look for a copy of the shape underneath, and delete it. |
+
+To remove the plugin, close CorelDRAW, run the setup again and press **Remove**.
+
+Still stuck? [Open an issue](https://github.com/stickmanKE/mycut-latest-coreldraw-support/issues) with your CorelDRAW version, plotter model and a screenshot.

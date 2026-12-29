@@ -21,7 +21,7 @@ Some plotters also need the Windows driver for their USB chip. The app does not 
 
 ## Install
 
-There is no ready-made download here yet. To build the installer yourself, follow the [plugin instructions](corel-plugin/README.md).
+Follow the [install guide](docs/install.md). Downloads are on the [Releases page](https://github.com/stickmanKE/mycut-latest-coreldraw-support/releases) once a version is published. To build the installer yourself, see the [plugin instructions](corel-plugin/README.md).
 
 ## License
 

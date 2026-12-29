@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Ports;
@@ -64,7 +65,7 @@ namespace CutterPlugin
         readonly ComboBox port = new ComboBox(), baud = Combo("2400", "4800", "9600", "19200", "38400", "57600", "115200"), flow = Combo("Hardware (RTS/CTS)", "Software (XON/XOFF)", "None"), rotate = Combo("0", "90", "180", "270");
         readonly CheckBox mirror = Check("Mirror (for heat transfer)"), inner = Check("Cut inside shapes first"), useOffset = Check("Blade offset, mm"), useOver = Check("Overcut, mm"), useSpeed = Check("Speed, cm/s"), useForce = Check("Force, g");
         readonly NumBox copies = new NumBox(1, 500, 1, 1, 0), offset = new NumBox(0.05, 2, 0.38, 0.01, 2), over = new NumBox(0.1, 10, 0.85, 0.05, 2), speed = new NumBox(1, 100, 20, 1, 0), force = new NumBox(1, 500, 80, 5, 0);
-        readonly Button cut = Ui.Button("Primary", Ui.Blade, "Cut now"), test = Ui.Button("Normal", Ui.Square, "Test square", "Cuts a 10 mm square, to check the size and the knife"), open = Ui.Button("Normal", Ui.Folder, "Open PLT"), refresh = Ui.Button("Flat", Ui.Refresh, "Refresh", "Look for plotters again");
+        readonly Button cut = Ui.Button("Primary", Ui.Blade, "Cut now"), test = Ui.Button("Normal", Ui.Square, "Test square", "Cuts a 10 mm square, to check the size and the knife"), open = Ui.Button("Normal", Ui.Folder, "Open PLT"), driver = Ui.Button("Normal", Ui.Plotter, "Install driver", "Installs the Windows driver for the plotter's USB chip"), refresh = Ui.Button("Flat", Ui.Refresh, "Refresh", "Look for plotters again");
         readonly ProgressBar bar = new ProgressBar { Maximum = 100, Visibility = Visibility.Hidden, Margin = new Thickness(0, 10, 0, 6) };
         readonly StackPanel serialBox = new StackPanel();
         CancellationTokenSource running;
@@ -97,6 +98,7 @@ namespace CutterPlugin
             var plotter = new StackPanel();
             plotter.Children.Add(Head(Ui.Plotter, "Plotter", refresh)); plotter.Children.Add(port);
             foreach (var n in new[] { advice, trouble }) { n.Margin = new Thickness(0, 6, 0, 4); n.FontSize = 11; plotter.Children.Add(n); }
+            driver.Margin = new Thickness(0, 4, 0, 4); plotter.Children.Add(driver);
             serialBox.Children.Add(Row(Ui.Text("Baud rate"), baud, 150)); serialBox.Children.Add(Row(Ui.Text("Flow control"), flow, 150)); plotter.Children.Add(serialBox);
             side.Children.Add(Box(plotter, "Panel", 12));
             var cuts = new StackPanel();
@@ -120,6 +122,7 @@ namespace CutterPlugin
             foreach (var c in new[] { copies, offset, over, speed, force }) c.Changed += Changed;
             foreach (var c in new[] { port, baud, flow, rotate }) c.SelectionChanged += (s, e) => Changed();
             refresh.Click += (s, e) => FindPorts(SelectedKey());
+            driver.Click += (s, e) => InstallDriver();
             open.Click += (s, e) => { var d = new OpenFileDialog { Filter = "Plotter files|*.plt;*.hpgl;*.hpg|All files|*.*" }; if (d.ShowDialog(this) == true) Open(d.FileName); };
             cut.Click += (s, e) => { if (running != null) running.Cancel(); else Start(design, Options()); };
             test.Click += (s, e) => { var o = Options(); o.Copies = 1; Start(CutJob.TestSquare(), o); };
@@ -232,9 +235,35 @@ namespace CutterPlugin
             trouble.Text = string.Join("\n\n", problems);
             trouble.Visibility = problems.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
 
+            driver.Visibility = findings.Any(f => f.Level == Level.Problem) && File.Exists(DriverSetup) ? Visibility.Visible : Visibility.Collapsed;
+
             port.Items.Clear();
             foreach (var p in list) port.Items.Add(p);
             port.SelectedItem = list.FirstOrDefault(p => p.Key == preferred) ?? (likely.Count == 1 ? likely[0] : NotChosen);
+        }
+
+        // A separate program, so that only installing a driver needs administrator rights.
+        static readonly string DriverSetup = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "PlotterDriverSetup.exe");
+
+        void InstallDriver()
+        {
+            try
+            {
+                var p = Process.Start(new ProcessStartInfo(DriverSetup) { UseShellExecute = true });
+                if (p == null) return;
+                driver.IsEnabled = false;
+                p.EnableRaisingEvents = true;
+                p.Exited += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    driver.IsEnabled = true;
+                    if (running == null) FindPorts(SelectedKey() == NotChosen.Key ? null : SelectedKey());
+                }));
+            }
+            catch (System.ComponentModel.Win32Exception e)
+            {
+                driver.IsEnabled = true;
+                if (e.NativeErrorCode != 1223) Say("The driver setup could not be started. " + e.Message); // 1223: the person said no to Windows' question
+            }
         }
 
         void Start(List<CutPath> paths, CutOptions options)
