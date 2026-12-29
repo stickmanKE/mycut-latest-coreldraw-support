@@ -19,7 +19,7 @@ namespace CutterPlugin.Setup
         readonly CheckedListBox list = new CheckedListBox { CheckOnClick = true, IntegralHeight = false };
         public SetupForm()
         {
-            Text = "Cutter plugin setup"; Font = new Font("Segoe UI", 9); ClientSize = new Size(500, 330); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
+            Text = "Cutter plugin setup " + Application.ProductVersion; Font = new Font("Segoe UI", 9); ClientSize = new Size(500, 330); FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen;
             Controls.Add(new Label { Text = "Choose the CorelDRAW versions to add the cutter plugin to. Close CorelDRAW first.", Bounds = new Rectangle(14, 12, 470, 36) });
             list.Bounds = new Rectangle(14, 50, 472, 180); Controls.Add(list);
             var add = new Button { Text = "Install", Bounds = new Rectangle(396, 284, 90, 32) }; add.Click += (s, e) => Run(Installer.Install, "Installed. Start CorelDRAW and look for the Cut button on the standard toolbar, or Window > Dockers > Cutter.\n\nIf neither is there, hold F8 while CorelDRAW starts. This resets your workspace, so export any custom toolbars first.");
@@ -46,11 +46,27 @@ namespace CutterPlugin.Setup
             }
         }
 
+        bool CloseCutterWindows()
+        {
+            var open = Process.GetProcessesByName("CutterSend");
+            if (open.Length == 0) return true;
+            if (MessageBox.Show(this, "A cutter window is open. Setup will close it to continue.", Text, MessageBoxButtons.OKCancel) != DialogResult.OK) return false;
+            foreach (var p in open) p.CloseMainWindow();
+            foreach (var p in open)
+                if (!p.WaitForExit(5000))
+                {
+                    MessageBox.Show(this, "A cutter window could not be closed. If it is still sending a job, wait for it or press Stop. Then close it and try again.", Text);
+                    return false;
+                }
+            return true;
+        }
+
         void Run(Action<CorelInstall> action, string done)
         {
             var chosen = list.CheckedItems.Cast<CorelInstall>().ToList();
             if (chosen.Count == 0) { MessageBox.Show(this, "Tick at least one CorelDRAW version.", Text); return; }
             if (Process.GetProcessesByName("CorelDRW").Length > 0) { MessageBox.Show(this, "CorelDRAW is running. Save your work, close it, then try again.", Text); return; }
+            if (!CloseCutterWindows()) return;
             try { foreach (var c in chosen) action(c); }
             catch (Exception e) { MessageBox.Show(this, "That did not finish. " + e.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); Fill(list.Items.Cast<CorelInstall>().ToList()); return; }
             Fill(list.Items.Cast<CorelInstall>().ToList());

@@ -157,10 +157,10 @@ static class Tests
     static void Setup()
     {
         string root = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "corel-" + Guid.NewGuid());
-        var versions = new Dictionary<string, int> { { "CorelDRAW Graphics Suite X6", 16 }, { "CorelDRAW Graphics Suite X7", 17 }, { "CorelDRAW Graphics Suite 2026", 27 }, { "CorelDRAW Graphics Suite 2030", 31 } };
+        var versions = new Dictionary<string, int> { { "CorelDRAW Graphics Suite X6", 16 }, { "CorelDRAW Graphics Suite X7", 17 }, { "CorelDRAW Graphics Suite/26", 26 }, { "CorelDRAW Graphics Suite 2026", 27 }, { "CorelDRAW Graphics Suite 2030", 31 } };
         foreach (var v in versions) { string d = System.IO.Path.Combine(root, v.Key, "Programs64"); Directory.CreateDirectory(d); File.WriteAllText(System.IO.Path.Combine(d, "CorelDRW.exe"), v.Value.ToString()); }
         var found = Installer.Find(new[] { root, root + "-missing" }, e => new Version(int.Parse(File.ReadAllText(e)), 0));
-        Check("finds X7, 2026 and a future version, skips X6", string.Join(",", found.Select(x => x.Version.Major)) == "31,27,17");
+        Check("finds X7, 2025, 2026 and a future version, skips X6", string.Join(",", found.Select(x => x.Version.Major)) == "31,27,26,17");
         Directory.Delete(root, true);
     }
 }

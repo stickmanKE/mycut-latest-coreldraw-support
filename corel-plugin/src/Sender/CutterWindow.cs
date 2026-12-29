@@ -78,7 +78,7 @@ namespace CutterPlugin
         public CutterWindow(string file, bool? darkLook)
         {
             Resources = Ui.Styles(); Ui.Paint(Resources, true);
-            Title = "Cutter"; Width = 980; Height = 760; MinWidth = 720; MinHeight = 480; FontFamily = new FontFamily("Segoe UI"); FontSize = 12;
+            Title = "Cutter " + typeof(CutterWindow).Assembly.GetName().Version.ToString(3); Width = 980; Height = 760; MinWidth = 720; MinHeight = 480; FontFamily = new FontFamily("Segoe UI"); FontSize = 12;
             WindowStartupLocation = WindowStartupLocation.CenterScreen; UseLayoutRounding = true;
             SetResourceReference(BackgroundProperty, "Back");
             try { using (var i = System.Drawing.Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location)) Icon = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(i.Handle, Int32Rect.Empty, System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions()); } catch (Exception) { /* cosmetic only */ }

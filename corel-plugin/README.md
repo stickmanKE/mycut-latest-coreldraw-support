@@ -1,4 +1,4 @@
-# Cutter plugin for CorelDRAW (test build 0.2.1)
+# Cutter plugin for CorelDRAW (test build 0.2.2)
 
 Adds a Cut button to CorelDRAW X7 and newer. It exports the selection through CorelDRAW's own HPGL filter
 and opens a cutter window with a preview, which sends it to a USB or COM port plotter.
