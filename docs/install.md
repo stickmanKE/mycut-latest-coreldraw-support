@@ -1,6 +1,6 @@
 # Install the CorelDRAW cutter plugin
 
-> **Test version.** It works in CorelDRAW 2025, but no cut on a real plotter has been confirmed yet. Use scrap vinyl first.
+> **Test version.** It has cut the 10 mm test square on one plotter, an EXTREME ECT1200, with CorelDRAW 2025. A full design has not been confirmed yet, so use scrap vinyl first.
 
 ## Before you start
 
