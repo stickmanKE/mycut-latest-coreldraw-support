@@ -65,12 +65,13 @@ namespace CutterPlugin
         readonly ComboBox port = new ComboBox(), baud = Combo("2400", "4800", "9600", "19200", "38400", "57600", "115200"), flow = Combo("Hardware (RTS/CTS)", "Software (XON/XOFF)", "None"), rotate = Combo("0", "90", "180", "270");
         readonly CheckBox mirror = Check("Mirror (for heat transfer)"), inner = Check("Cut inside shapes first"), useOffset = Check("Blade offset, mm"), useOver = Check("Overcut, mm"), useSpeed = Check("Speed, cm/s"), useForce = Check("Force, g");
         readonly NumBox copies = new NumBox(1, 500, 1, 1, 0), offset = new NumBox(0.05, 2, 0.38, 0.01, 2), over = new NumBox(0.1, 10, 0.85, 0.05, 2), speed = new NumBox(1, 100, 20, 1, 0), force = new NumBox(1, 500, 80, 5, 0);
-        readonly Button cut = Ui.Button("Primary", Ui.Blade, "Cut now"), test = Ui.Button("Normal", Ui.Square, "Test square", "Cuts a 10 mm square, to check the size and the knife"), open = Ui.Button("Normal", Ui.Folder, "Open PLT"), driver = Ui.Button("Normal", Ui.Plotter, "Install driver", "Installs the Windows driver for the plotter's USB chip"), refresh = Ui.Button("Flat", Ui.Refresh, "Refresh", "Look for plotters again");
+        readonly Button cut = Ui.Button("Primary", Ui.Blade, "Cut now"), test = Ui.Button("Normal", Ui.Square, "Test square", "Cuts a 10 mm square, to check the size and the knife"), open = Ui.Button("Normal", Ui.Folder, "Open PLT"), driver = Ui.Button("Normal", Ui.Plotter, "Install driver", "Installs the Windows driver for the plotter's USB chip"), worked = Ui.Button("Normal", Ui.Plotter, "It cut: remember this port", "Chooses this port by itself next time"), refresh = Ui.Button("Flat", Ui.Refresh, "Refresh", "Look for plotters again");
         readonly ProgressBar bar = new ProgressBar { Maximum = 100, Visibility = Visibility.Hidden, Margin = new Thickness(0, 10, 0, 6) };
         readonly StackPanel serialBox = new StackPanel();
         CancellationTokenSource running;
         bool loading = true, dark = true;
-        string lastUsed; // remembered only once something was sent to it
+        string lastUsed; // the plotter that last worked
+        List<Device> devices = new List<Device>();
         static readonly string SettingsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CutterPlugin", "settings.txt");
 
         static ComboBox Combo(params string[] items) { var c = new ComboBox(); foreach (var i in items) c.Items.Add(i); c.SelectedIndex = 0; return c; }
@@ -99,6 +100,7 @@ namespace CutterPlugin
             plotter.Children.Add(Head(Ui.Plotter, "Plotter", refresh)); plotter.Children.Add(port);
             foreach (var n in new[] { advice, trouble }) { n.Margin = new Thickness(0, 6, 0, 4); n.FontSize = 11; plotter.Children.Add(n); }
             driver.Margin = new Thickness(0, 4, 0, 4); plotter.Children.Add(driver);
+            worked.Margin = new Thickness(0, 4, 0, 4); worked.Visibility = Visibility.Collapsed; plotter.Children.Add(worked);
             serialBox.Children.Add(Row(Ui.Text("Baud rate"), baud, 150)); serialBox.Children.Add(Row(Ui.Text("Flow control"), flow, 150)); plotter.Children.Add(serialBox);
             side.Children.Add(Box(plotter, "Panel", 12));
             var cuts = new StackPanel();
@@ -122,6 +124,8 @@ namespace CutterPlugin
             foreach (var c in new[] { copies, offset, over, speed, force }) c.Changed += Changed;
             foreach (var c in new[] { port, baud, flow, rotate }) c.SelectionChanged += (s, e) => Changed();
             refresh.Click += (s, e) => FindPorts(SelectedKey());
+            worked.Click += (s, e) => { lastUsed = SelectedKey(); SaveSettings(); worked.Visibility = Visibility.Collapsed; Say("This port will be chosen next time."); };
+            port.SelectionChanged += (s, e) => worked.Visibility = Visibility.Collapsed;
             driver.Click += (s, e) => InstallDriver();
             open.Click += (s, e) => { var d = new OpenFileDialog { Filter = "Plotter files|*.plt;*.hpgl;*.hpg|All files|*.*" }; if (d.ShowDialog(this) == true) Open(d.FileName); };
             cut.Click += (s, e) => { if (running != null) running.Cancel(); else Start(design, Options()); };
@@ -200,7 +204,8 @@ namespace CutterPlugin
             preview.InvalidateVisual();
         }
 
-        string SelectedKey() { var p = port.SelectedItem as PortInfo; return p == null ? null : p.Key; }
+        // Until something is chosen, keep looking for the plotter that last worked.
+        string SelectedKey() { var p = port.SelectedItem as PortInfo; return p == null || p == NotChosen ? lastUsed : p.Key; }
 
         static readonly PortInfo NotChosen = new PortInfo { Kind = PortKind.File, Address = "none", Label = "Choose your plotter" };
         readonly Dictionary<string, string> about = new Dictionary<string, string>(); // advice for each entry in the list
@@ -208,7 +213,7 @@ namespace CutterPlugin
         void FindPorts(string preferred)
         {
             var errors = new List<string>();
-            var devices = Devices.Find(errors);
+            devices = Devices.Find(errors);
             var findings = Diagnosis.Explain(devices);
             var list = new List<PortInfo> { NotChosen };
             var likely = new List<PortInfo>();
@@ -239,7 +244,7 @@ namespace CutterPlugin
 
             port.Items.Clear();
             foreach (var p in list) port.Items.Add(p);
-            port.SelectedItem = list.FirstOrDefault(p => p.Key == preferred) ?? (likely.Count == 1 ? likely[0] : NotChosen);
+            port.SelectedItem = PlotterChoice.Remembered(preferred, list) ?? (likely.Count == 1 ? likely[0] : NotChosen);
         }
 
         // A separate program, so that only installing a driver needs administrator rights.
@@ -256,7 +261,7 @@ namespace CutterPlugin
                 p.Exited += (s, e) => Dispatcher.BeginInvoke(new Action(() =>
                 {
                     driver.IsEnabled = true;
-                    if (running == null) FindPorts(SelectedKey() == NotChosen.Key ? null : SelectedKey());
+                    if (running == null) FindPorts(SelectedKey());
                 }));
             }
             catch (System.ComponentModel.Win32Exception e)
@@ -279,24 +284,58 @@ namespace CutterPlugin
             }
             byte[] data = Encoding.ASCII.GetBytes(CutJob.ToHpgl(paths, options));
             var serial = new SendSettings { Baud = int.Parse((string)baud.SelectedItem), Flow = new[] { Handshake.RequestToSend, Handshake.XOnXOff, Handshake.None }[flow.SelectedIndex] };
-            if (target.Kind != PortKind.File) lastUsed = target.Key;
             SaveSettings();
+            bool unsure = PlotterChoice.IsBuiltIn(target, devices) && target.Key != lastUsed;
+            if (unsure) serial.StallSeconds = 60; // otherwise a long wait is normal: a busy plotter accepts nothing
             running = new CancellationTokenSource();
             var stop = running.Token;
             Busy(true);
             Say("Sending. If nothing moves, check that the plotter is on and online.");
             new Thread(() =>
             {
-                string result;
+                string result; bool sent = false;
                 try
                 {
+                    if (unsure && !Answers(target.Address) && !(bool)Dispatcher.Invoke(new Func<bool>(() => SendAnyway(target.Address)))) throw new NoPlotter();
                     Ports.Send(target, data, serial, stop, n => Dispatcher.BeginInvoke(new Action(() => bar.Value = 100.0 * n / data.Length)));
                     result = target.Kind == PortKind.File ? "Saved " + where : "All data was sent to " + where + ".";
+                    sent = target.Kind != PortKind.File;
                 }
+                catch (NoPlotter) { result = "Nothing was sent, because no plotter answered on " + target.Address + ". Choose your plotter in the list above."; }
                 catch (OperationCanceledException) { result = "Stopped. The plotter may still cut what it already received; press its reset button to stop it at once."; }
                 catch (Exception e) { result = "Could not send to " + where + ". " + e.Message; }
-                Dispatcher.BeginInvoke(new Action(() => { running.Dispose(); running = null; Busy(false); Changed(); Say(result); }));
+                Dispatcher.BeginInvoke(new Action(() => { running.Dispose(); running = null; Busy(false); Changed(); Say(result); if (sent) Sent(target); }));
             }) { IsBackground = true }.Start();
+        }
+
+        class NoPlotter : Exception { }
+
+        /// <summary>A switched-on plotter normally holds one of these lines up. A cable with only three wires hides them,
+        /// so silence is a reason to ask, not proof.</summary>
+        static bool Answers(string name)
+        {
+            bool up;
+            using (var p = new SerialPort(name))
+            {
+                p.Open(); p.DtrEnable = true; p.RtsEnable = true;
+                Thread.Sleep(300);
+                up = p.CtsHolding || p.DsrHolding || p.CDHolding;
+            }
+            Thread.Sleep(300); // Windows frees the port a moment after it is closed
+            return up;
+        }
+
+        bool SendAnyway(string name)
+        {
+            return MessageBox.Show(this, "No plotter answered on " + name + ". This port is probably part of your computer, not your plotter.\n\nIf your plotter is connected by USB, choose No and pick it in the plotter list.\n\nSome 9-pin serial cables hide the answer. If your plotter uses one, choose Yes.\n\nSend the job to " + name + " anyway?",
+                Title, MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+        }
+
+        void Sent(PortInfo target)
+        {
+            // A built-in port takes data even with nothing plugged in, so only the person can tell whether it worked.
+            if (!PlotterChoice.IsBuiltIn(target, devices)) { lastUsed = target.Key; SaveSettings(); }
+            else if (lastUsed != target.Key) worked.Visibility = Visibility.Visible;
         }
 
         void Busy(bool on)
@@ -314,8 +353,10 @@ namespace CutterPlugin
             try { foreach (var l in File.ReadAllLines(SettingsFile)) { int i = l.IndexOf('='); if (i > 0) d[l.Substring(0, i)] = l.Substring(i + 1); } }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
             string v; double n;
-            d.TryGetValue("plotter", out lastUsed);
+            // Before 0.2.4 a built-in port was remembered even when nothing was plugged into it ("plotter=").
+            bool old = !d.TryGetValue("worked", out lastUsed) && d.TryGetValue("plotter", out lastUsed);
             FindPorts(lastUsed);
+            if (old && PlotterChoice.IsBuiltIn((PortInfo)port.SelectedItem, devices)) { lastUsed = null; port.SelectedItem = NotChosen; }
             if (d.TryGetValue("dark", out v)) dark = v == "1";
             if (d.TryGetValue("baud", out v) && baud.Items.Contains(v)) baud.SelectedItem = v;
             if (d.TryGetValue("flow", out v) && flow.Items.Contains(v)) flow.SelectedItem = v;
@@ -329,7 +370,7 @@ namespace CutterPlugin
 
         void SaveSettings()
         {
-            var l = new List<string> { "plotter=" + lastUsed, "baud=" + baud.SelectedItem, "flow=" + flow.SelectedItem, "dark=" + (dark ? "1" : "0") };
+            var l = new List<string> { "worked=" + lastUsed, "baud=" + baud.SelectedItem, "flow=" + flow.SelectedItem, "dark=" + (dark ? "1" : "0") };
             l.AddRange(Toggles().Select(c => c.Key + "=" + (On(c.Value) ? "1" : "0")));
             l.AddRange(Numbers().Select(c => c.Key + "=" + c.Value.Value.ToString(CultureInfo.InvariantCulture)));
             try { Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)); File.WriteAllLines(SettingsFile, l); }

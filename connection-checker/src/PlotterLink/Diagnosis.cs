@@ -50,9 +50,10 @@ namespace PlotterLink
             {
                 bool bluetooth = d.InstanceId.StartsWith("BTH", StringComparison.OrdinalIgnoreCase);
                 bool usb = id != "";
-                f.Title = d.ComPort + ": " + (bluetooth ? "Bluetooth port" : usb ? (chip ?? "USB serial port") : d.InstanceId == "" ? "serial port" : "built-in serial port");
+                f.Title = d.ComPort + ": " + (bluetooth ? "Bluetooth port" : usb ? (chip ?? "USB serial port") : IsBuiltIn(d) ? "built-in serial port" : "serial port from an installed driver");
                 f.Advice = bluetooth ? "This belongs to a Bluetooth device, so it is probably not your plotter."
                     : usb ? "The driver is working. Your plotter can be used on " + d.ComPort + "."
+                    : !IsBuiltIn(d) ? "A driver on this computer made this port. If you installed that driver for your plotter, use this port."
                     : "If this port appears only when the plotter is plugged in, it is your plotter. Otherwise use it only for a plotter on a 9-pin serial cable.";
                 f.Port = new PortInfo { Kind = PortKind.Serial, Address = d.ComPort, Label = f.Title };
                 return f;
@@ -131,6 +132,13 @@ namespace PlotterLink
                 case "067B": return windows + " Or install the driver from the chip maker, prolific.com.tw.";
                 default: return windows + " If this is not your plotter, you can ignore it.";
             }
+        }
+
+        /// <summary>A COM port that is part of the computer (PNP05xx is a standard serial port), not made by a driver
+        /// for a plotter or a cable.</summary>
+        public static bool IsBuiltIn(Device d)
+        {
+            return d.ComPort != null && Id(d) == "" && Regex.IsMatch(d.InstanceId + " " + d.HardwareId, @"PNP05\d\d|^PCI\\|^MF\\", RegexOptions.IgnoreCase);
         }
 
         /// <summary>"1A86:7523", or "" when the device is not on USB.</summary>

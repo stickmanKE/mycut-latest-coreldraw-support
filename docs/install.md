@@ -1,13 +1,13 @@
 # Install the CorelDRAW cutter plugin
 
-> **Test version.** It has cut the 10 mm test square on one plotter, an EXTREME ECT1200, with CorelDRAW 2025. A full design has not been confirmed yet, so use scrap vinyl first.
+> **Test version.** One tester reports clean cuts from CorelDRAW 2025 on an EXTREME ECT1200: the 10 mm test square and a simple shape. Text, detailed designs, other plotters and other CorelDRAW versions have not been tested yet, so use scrap vinyl first.
 
 ## Before you start
 
 - Windows 10 or 11.
 - CorelDRAW Graphics Suite X7 or newer. CorelDRAW Standard does not support plugins.
 - A vinyl cutter that accepts HPGL, connected by USB or a serial cable.
-- Your plotter's driver. This plugin does not install one. If the plotter uses a USB printer port, install its printer driver on that port, usually `USB001`. If it uses a COM port, install its USB serial driver if Windows has not done so already.
+- Your plotter's driver. This plugin does not install one. The separate [driver setup](https://github.com/stickmanKE/mycut-latest-coreldraw-support/blob/main/docs/install-drivers.md) can help. If the plotter uses a USB printer port, install its printer driver on that port, usually `USB001`. If it uses a COM port, install its USB serial driver if Windows has not done so already.
 
 ## Install
 
@@ -32,6 +32,7 @@ If neither appears, export any custom toolbars, then hold **F8** while CorelDRAW
 | Problem | Try this |
 | --- | --- |
 | The plotter is not in the list | Use a short USB cable without a hub, switch the plotter off and on, then press **Refresh**. If Windows shows no printer for a USB plotter, install the plotter's printer driver on its USB port, such as `USB001`, then choose that port in the plugin. |
+| The plugin says no plotter answered on a COM port | That port probably belongs to the computer. Choose your plotter in the list. If your plotter is on a 9-pin serial cable, choose **Yes** to send anyway, then press **It cut: remember this port** when it works. |
 | Nothing moves on a COM port | Try 38400 baud instead of 9600, then try **Hardware (RTS/CTS)** flow control. |
 | The design comes out back to front | Turn **Mirror** off. It is only for heat transfer vinyl. |
 | Corners are rounded | Turn **Blade offset** on, unless your plotter already has its own offset setting. |

@@ -21,10 +21,10 @@ namespace CutterPlugin
 
         public static void Paint(ResourceDictionary r, bool dark)
         {
-            string[] names = { "Back", "Panel", "Field", "Line", "Text", "Dim", "Accent", "OnAccent", "Hover", "CutLine" };
+            string[] names = { "Back", "Panel", "Field", "Line", "Text", "Dim", "Accent", "OnAccent", "Hover", "CutLine", "Bar" };
             string[] colours = dark
-                ? new[] { "#262626", "#323232", "#1F1F1F", "#555555", "#F0F0F0", "#A8A8A8", "#0A6CC9", "#FFFFFF", "#454545", "#FF6B5E" }
-                : new[] { "#E9E9E9", "#F5F5F5", "#FFFFFF", "#B4B4B4", "#1E1E1E", "#666666", "#0A64BD", "#FFFFFF", "#D9E7F5", "#D02A1E" };
+                ? new[] { "#262626", "#323232", "#1F1F1F", "#555555", "#F0F0F0", "#A8A8A8", "#0A6CC9", "#FFFFFF", "#454545", "#FF6B5E", "#232323" }
+                : new[] { "#E9E9E9", "#F5F5F5", "#FFFFFF", "#B4B4B4", "#1E1E1E", "#666666", "#0A64BD", "#FFFFFF", "#D9E7F5", "#D02A1E", "#F0F0F0" };
             for (int i = 0; i < names.Length; i++)
             {
                 var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(colours[i])); b.Freeze();

@@ -16,7 +16,8 @@ static class P
         {
             var app = new App2 { Scheme = t.Item1, Documents = new Counter { Count = 1 }, ActiveSelection = new Sel { Shapes = new Counter { Count = t.Item3 } } };
             var p = new StackPanel { Width = 300, Background = (Brush)new BrushConverter().ConvertFromString(t.Item2) };
-            p.Children.Add(new CutterPlugin.ToolbarButton(app) { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(12) });
+            // CorelDRAW 2025 paints #F0F0F0 behind the button in every theme.
+            p.Children.Add(new Border { Background = (Brush)new BrushConverter().ConvertFromString("#F0F0F0"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(12), Child = new CutterPlugin.ToolbarButton(app) });
             p.Children.Add(new CutterPlugin.DockerPanel(app) { Height = 260, Margin = new Thickness(6) });
             all.Children.Add(p);
         }

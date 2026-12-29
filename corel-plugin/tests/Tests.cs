@@ -48,7 +48,7 @@ static class Tests
             Ports.Send(new PortInfo { Kind = PortKind.Serial, Address = args[1] }, data, new SendSettings(), CancellationToken.None, n => { });
             return 0;
         }
-        Reader(); Geometry(); Corel(); Setup();
+        Reader(); Geometry(); Corel(); Setup(); Choice();
         Console.WriteLine(passed + " passed, " + failed + " failed");
         return failed;
     }
@@ -152,6 +152,24 @@ static class Tests
         Check("a failure names the step", msg.Contains("setting the plotter units"));
         CorelExport.ExportSelection(a, f);
         Check("export can be read back", HpglReader.Parse(File.ReadAllText(f), 40).Count == 1);
+    }
+
+    static void Choice()
+    {
+        const string usb = @"\\?\usb#vid_1a86&pid_7584#";
+        var a = new PortInfo { Kind = PortKind.UsbPrinter, Address = usb + "5&1#{x}" };
+        var other = new PortInfo { Kind = PortKind.UsbPrinter, Address = @"\\?\usb#vid_04b8&pid_0001#1#{x}" };
+        var com = new PortInfo { Kind = PortKind.Serial, Address = "COM1" };
+        var list = new List<PortInfo> { com, other, a };
+        Check("remembers the same plotter", PlotterChoice.Remembered(a.Key, list) == a);
+        Check("finds it in another USB socket", PlotterChoice.Remembered("UsbPrinter|" + usb.ToUpperInvariant() + "7&9#{x}", list) == a);
+        list.Add(new PortInfo { Kind = PortKind.UsbPrinter, Address = usb + "6&2#{x}" });
+        Check("does not guess between two alike", PlotterChoice.Remembered("UsbPrinter|" + usb + "7&9#{x}", list) == null);
+        Check("nothing remembered, nothing chosen", PlotterChoice.Remembered(null, list) == null && PlotterChoice.Remembered("Serial|COM9", list) == null);
+        var devices = new[] { new Device { ComPort = "COM1", InstanceId = @"ACPI\PNP0501\0" }, new Device { ComPort = "COM3", InstanceId = @"USB\VID_1A86&PID_7523\5" }, new Device { ComPort = "COM4", InstanceId = @"ROOT\PORTS\0000" }, new Device { ComPort = "COM5" } };
+        foreach (string made in new[] { "COM4", "COM5" }) Check("does not call a driver's port built-in: " + made, !PlotterChoice.IsBuiltIn(new PortInfo { Kind = PortKind.Serial, Address = made }, devices));
+        Check("names the ports", string.Join(",", Diagnosis.Explain(devices).OrderBy(f => f.Port.Address).Select(f => f.Title)) == "COM1: built-in serial port,COM3: CH340 USB chip,COM4: serial port from an installed driver,COM5: serial port from an installed driver");
+        Check("knows a built-in COM port", PlotterChoice.IsBuiltIn(com, devices) && !PlotterChoice.IsBuiltIn(new PortInfo { Kind = PortKind.Serial, Address = "COM3" }, devices) && !PlotterChoice.IsBuiltIn(a, devices));
     }
 
     static void Setup()

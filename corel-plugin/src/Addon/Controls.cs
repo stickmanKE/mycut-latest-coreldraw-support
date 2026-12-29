@@ -102,6 +102,8 @@ namespace CutterPlugin
     {
         public ToolbarButton(object app) : base(app)
         {
+            // CorelDRAW paints near-white behind the button, which hid the light text of the dark look.
+            SetResourceReference(BackgroundProperty, "Bar");
             var b = Ui.Button("Flat", Ui.Blade, "Cut", "Send the selection to the vinyl cutter");
             b.Click += (s, e) => Launcher.Cut(App, Dark);
             Content = b;

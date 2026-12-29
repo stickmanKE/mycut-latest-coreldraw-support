@@ -1,6 +1,6 @@
 # Set up your plotter's driver
 
-> **Test version.** It has not been confirmed on many computers yet. Tell us what happens on yours.
+> **Test version.** It has not been confirmed on a real PC yet. Tell us what happens on yours.
 
 Use this when Windows shows no printer or no COM port for your plotter. If your cutting program already reaches the plotter, you do not need it.
 

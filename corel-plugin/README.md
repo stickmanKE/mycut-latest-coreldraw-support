@@ -1,4 +1,4 @@
-# Cutter plugin for CorelDRAW (test build 0.2.3)
+# Cutter plugin for CorelDRAW (test build 0.2.4)
 
 Adds a Cut button to CorelDRAW X7 and newer. It exports the selection through CorelDRAW's own HPGL filter
 and opens a cutter window with a preview, which sends it to a USB or COM port plotter.
@@ -12,5 +12,5 @@ and opens a cutter window with a preview, which sends it to a USB or COM port pl
 
 Build the installer: `dotnet build src/Setup -c Release` (.NET SDK 8; runs on .NET Framework 4.7.2 or newer).
 
-Status: loads in CorelDRAW 2025 and exports a design at the right size. It has cut the 10 mm test square on an EXTREME ECT1200; a full design is not confirmed yet.
+Status: loads in CorelDRAW 2025 and exports a design at the right size. One tester reports clean cuts of the test square and a simple shape on an EXTREME ECT1200.
 No MYCut code is used. Only its way of working was studied.
