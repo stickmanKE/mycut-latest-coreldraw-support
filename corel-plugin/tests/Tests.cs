@@ -131,6 +131,20 @@ static class Tests
         var back = HpglReader.Parse(CutJob.ToHpgl(new List<CutPath> { star }, new CutOptions()), 40); CutJob.Size(back, out w, out h);
         double w0, h0; CutJob.Size(new[] { star }, out w0, out h0); Check("size survives a round trip, a quarter turn on the plotter", Near(w, h0, 0.05) && Near(h, w0, 0.05));
 
+        // Blade-up outline of the whole job.
+        Func<CutOptions, string> trace = x => CutJob.TraceArea(new List<CutPath> { Path(0, 200, 0, 0, 60, 0) }, x);
+        Check("trace goes round the job and returns", trace(new CutOptions()) == "IN;PA;PU0,0;PU0,2400;PU8000,2400;PU8000,0;PU0,0;");
+        Check("trace follows rotation", trace(new CutOptions { Rotate = 90 }) == "IN;PA;PU0,0;PU0,8000;PU2400,8000;PU2400,0;PU0,0;");
+        Check("trace includes every copy", trace(new CutOptions { Copies = 2 }).Contains("PU16200,2400;"));
+        foreach (int rot in new[] { 0, 90, 180, 270 })
+        {
+            var x = new CutOptions { Rotate = rot, Copies = 2, BladeOffset = 1, OverCut = 1, Speed = 20, Force = 80 };
+            string t = CutJob.TraceArea(new List<CutPath> { star }, x);
+            Check("trace never lowers the blade, rotation " + rot, !t.Contains("PD") && !t.Contains("-"));
+            var pts = HpglReader.Parse(CutJob.ToHpgl(new List<CutPath> { star }, x), 40).SelectMany(p => p.Points).ToList();
+            Check("trace is the area that gets cut, rotation " + rot, t.Contains("PU" + Math.Round(pts.Max(q => q.X) * 40) + "," + Math.Round(pts.Max(q => q.Y) * 40) + ";"));
+        }
+
         // A tall "L" on the page: its long side must run along the feed (X), and it must not come out mirrored.
         var tall = new List<CutPath> { Path(0, 200, 0, 0, 60, 0) };
         var cut = HpglReader.Parse(CutJob.ToHpgl(tall, new CutOptions()), 40); CutJob.Size(cut, out w, out h);

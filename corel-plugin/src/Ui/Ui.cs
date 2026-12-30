@@ -39,6 +39,7 @@ namespace CutterPlugin
             Refresh = "M19,12 A7,7 0 1 1 16.5,6.6 M17,2.5 V7 H12.5",
             Folder = "M3,6 H9 L11,8.5 H21 V19 H3 Z",
             Square = "M5,9 V5 H9 M15,5 H19 V9 M19,15 V19 H15 M9,19 H5 V15",
+            Small = "M7,7 H17 V17 H7 Z",
             Shapes = "M4,4 H14 V14 H4 Z M10,17 V20 H20 V10 H17",
             Window = "M3,5 H21 V19 H3 Z M3,9 H21",
             Stop = "M6,6 H18 V18 H6 Z";

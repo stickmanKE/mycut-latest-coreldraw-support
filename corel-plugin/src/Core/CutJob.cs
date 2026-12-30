@@ -46,8 +46,21 @@ namespace CutterPlugin.Core
 
         public static string ToHpgl(IList<CutPath> source, CutOptions o)
         {
+            var cut = ForPlotter(source, o);
+            return HpglWriter.Write(cut, o.Speed, o.Force, cut.Max(p => p.Points.Max(q => q.X)) + 10);
+        }
+
+        /// <summary>Goes once round the area of the whole job with the blade up, and back to the start.</summary>
+        public static string TraceArea(IList<CutPath> source, CutOptions o)
+        {
+            var all = ForPlotter(source, o).SelectMany(p => p.Points).ToList();
+            return HpglWriter.Travel(all.Max(q => q.X), all.Max(q => q.Y));
+        }
+
+        /// <summary>The finished job in the plotter's own directions.</summary>
+        static List<CutPath> ForPlotter(IList<CutPath> source, CutOptions o)
+        {
             var layout = Layout(source, o);
-            double w, h; Size(layout, out w, out h);
             var cut = layout.Select(p => Compensate(p, o.BladeOffset, o.OverCut)).ToList();
             // Compensation can reach slightly past the origin; plotters clip negative positions.
             double minX = Math.Min(0, cut.Min(p => p.Points.Min(q => q.X))), minY = Math.Min(0, cut.Min(p => p.Points.Min(q => q.Y)));
@@ -55,7 +68,7 @@ namespace CutterPlugin.Core
                 foreach (var p in cut) p.Points = p.Points.Select(q => new Pt(q.X - minX, q.Y - minY)).ToList();
             double across = cut.Max(p => p.Points.Max(q => q.X));
             foreach (var p in cut) p.Points = p.Points.Select(q => ToPlotter(q, across)).ToList();
-            return HpglWriter.Write(cut, o.Speed, o.Force, h + 10);
+            return cut;
         }
 
         /// <summary>A roll plotter's X axis is the feed and its Y axis is the knife carriage: a quarter turn from

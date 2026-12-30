@@ -117,6 +117,15 @@ namespace CutterPlugin.Core
             return sb.ToString();
         }
 
+        /// <summary>Blade-up moves only (PU, never PD) round a rectangle from the origin.</summary>
+        public static string Travel(double x, double y)
+        {
+            var corners = new[] { new Pt(0, 0), new Pt(0, y), new Pt(x, y), new Pt(x, 0), new Pt(0, 0) };
+            var sb = new StringBuilder("IN;PA;");
+            foreach (var c in corners) sb.Append("PU").Append(Coord(c)).Append(';');
+            return sb.ToString();
+        }
+
         static string Coord(Pt p)
         {
             return ((long)Math.Round(p.X * UnitsPerMm)).ToString(CultureInfo.InvariantCulture) + "," +

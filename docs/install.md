@@ -25,7 +25,8 @@ If neither appears, export any custom toolbars, then hold **F8** while CorelDRAW
 2. Select a design in CorelDRAW and press **Cut**.
 3. Choose your plotter. Not sure which one it is? Unplug it, press **Refresh**, and see which entry disappears.
 4. Put scrap vinyl in the plotter and press **Test square**. Measure the square: it should be 10 mm on each side.
-5. If the square is right, check the size and preview of your design, then press **Cut now**. The preview shows the design as it lies on the vinyl: left to right is across the vinyl, and top to bottom is along the roll.
+5. Press **Trace area** with your design open. The blade stays up and goes round the edge of the whole job, copies included, so you can see if the vinyl is big enough.
+6. If the square is right, check the size and preview of your design, then press **Cut now**. The preview shows the design as it lies on the vinyl: left to right is across the vinyl, and top to bottom is along the roll.
 
 ## If something goes wrong
 

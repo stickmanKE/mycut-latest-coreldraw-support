@@ -67,7 +67,7 @@ namespace CutterPlugin
         readonly ComboBox port = new ComboBox(), baud = Combo("2400", "4800", "9600", "19200", "38400", "57600", "115200"), flow = Combo("Hardware (RTS/CTS)", "Software (XON/XOFF)", "None"), rotate = Combo("0", "90", "180", "270");
         readonly CheckBox mirror = Check("Mirror (for heat transfer)"), inner = Check("Cut inside shapes first"), useOffset = Check("Blade offset, mm"), useOver = Check("Overcut, mm"), useSpeed = Check("Speed, cm/s"), useForce = Check("Force, g");
         readonly NumBox copies = new NumBox(1, 500, 1, 1, 0), offset = new NumBox(0.05, 2, 0.38, 0.01, 2), over = new NumBox(0.1, 10, 0.85, 0.05, 2), speed = new NumBox(1, 100, 20, 1, 0), force = new NumBox(1, 500, 80, 5, 0);
-        readonly Button cut = Ui.Button("Primary", Ui.Blade, "Cut now"), test = Ui.Button("Normal", Ui.Square, "Test square", "Cuts a 10 mm square, to check the size and the knife"), open = Ui.Button("Normal", Ui.Folder, "Open PLT"), driver = Ui.Button("Normal", Ui.Plotter, "Install driver", "Installs the Windows driver for the plotter's USB chip"), worked = Ui.Button("Normal", Ui.Plotter, "It cut: remember this port", "Chooses this port by itself next time"), refresh = Ui.Button("Flat", Ui.Refresh, "Refresh", "Look for plotters again");
+        readonly Button cut = Ui.Button("Primary", Ui.Blade, "Cut now"), trace = Ui.Button("Normal", Ui.Square, "Trace area", "Moves round the edge of the whole job with the blade up, so you can see if the vinyl is big enough"), test = Ui.Button("Normal", Ui.Small, "Test square", "Cuts a 10 mm square, to check the size and the knife"), open = Ui.Button("Normal", Ui.Folder, "Open PLT"), driver = Ui.Button("Normal", Ui.Plotter, "Install driver", "Installs the Windows driver for the plotter's USB chip"), worked = Ui.Button("Normal", Ui.Plotter, "It cut: remember this port", "Chooses this port by itself next time"), refresh = Ui.Button("Flat", Ui.Refresh, "Refresh", "Look for plotters again");
         readonly ProgressBar bar = new ProgressBar { Maximum = 100, Visibility = Visibility.Hidden, Margin = new Thickness(0, 10, 0, 6) };
         readonly StackPanel serialBox = new StackPanel();
         CancellationTokenSource running;
@@ -113,7 +113,8 @@ namespace CutterPlugin
             var act = new StackPanel { Margin = new Thickness(14, 0, 14, 14) };
             act.Children.Add(bar); status.MinHeight = 34; status.Margin = new Thickness(0, 0, 0, 8); act.Children.Add(status); act.Children.Add(cut);
             var pair = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2, Margin = new Thickness(0, 8, 0, 0) };
-            test.Margin = new Thickness(0, 0, 4, 0); open.Margin = new Thickness(4, 0, 0, 0); pair.Children.Add(test); pair.Children.Add(open); act.Children.Add(pair);
+            trace.Margin = new Thickness(0, 0, 4, 0); test.Margin = new Thickness(4, 0, 0, 0); pair.Children.Add(trace); pair.Children.Add(test); act.Children.Add(pair);
+            open.Margin = new Thickness(0, 8, 0, 0); act.Children.Add(open);
             var right = new DockPanel { Width = 320 };
             DockPanel.SetDock(act, Dock.Bottom); right.Children.Add(act);
             right.Children.Add(new ScrollViewer { Content = side, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(14, 14, 14, 0) });
@@ -130,8 +131,9 @@ namespace CutterPlugin
             port.SelectionChanged += (s, e) => worked.Visibility = Visibility.Collapsed;
             driver.Click += (s, e) => InstallDriver();
             open.Click += (s, e) => { var d = new OpenFileDialog { Filter = "Plotter files|*.plt;*.hpgl;*.hpg|All files|*.*" }; if (d.ShowDialog(this) == true) Open(d.FileName, false); };
-            cut.Click += (s, e) => { if (running != null) running.Cancel(); else Start(design, Options()); };
-            test.Click += (s, e) => { var o = Options(); o.Copies = 1; Start(CutJob.TestSquare(), o); };
+            cut.Click += (s, e) => { if (running != null) running.Cancel(); else Start(CutJob.ToHpgl(design, Options()), null); };
+            trace.Click += (s, e) => Start(CutJob.TraceArea(design, Options()), "Going round the edge of the job with the blade up. Nothing is cut.");
+            test.Click += (s, e) => { var o = Options(); o.Copies = 1; Start(CutJob.ToHpgl(CutJob.TestSquare(), o), null); };
             Closing += (s, e) =>
             {
                 if (running == null) { SaveSettings(); return; }
@@ -204,7 +206,7 @@ namespace CutterPlugin
             string a;
             advice.Text = p == null ? "" : p == NotChosen ? "Switch the plotter on, plug it in and press Refresh. The new entry in this list is your plotter." : about.TryGetValue(p.Key, out a) ? a : "";
             advice.Visibility = advice.Text == "" ? Visibility.Collapsed : Visibility.Visible;
-            cut.IsEnabled = running != null || (any && canSend); test.IsEnabled = running == null && canSend;
+            cut.IsEnabled = running != null || (any && canSend); test.IsEnabled = running == null && canSend; trace.IsEnabled = running == null && any && canSend;
             preview.InvalidateVisual();
         }
 
@@ -275,7 +277,7 @@ namespace CutterPlugin
             }
         }
 
-        void Start(List<CutPath> paths, CutOptions options)
+        void Start(string hpgl, string note)
         {
             var target = (PortInfo)port.SelectedItem;
             string where = target.Label;
@@ -286,7 +288,7 @@ namespace CutterPlugin
                 target = new PortInfo { Kind = PortKind.File, Address = d.FileName };
                 where = d.FileName;
             }
-            byte[] data = Encoding.ASCII.GetBytes(CutJob.ToHpgl(paths, options));
+            byte[] data = Encoding.ASCII.GetBytes(hpgl);
             var serial = new SendSettings { Baud = int.Parse((string)baud.SelectedItem), Flow = new[] { Handshake.RequestToSend, Handshake.XOnXOff, Handshake.None }[flow.SelectedIndex] };
             SaveSettings();
             bool unsure = PlotterChoice.IsBuiltIn(target, devices) && target.Key != lastUsed;
@@ -294,7 +296,7 @@ namespace CutterPlugin
             running = new CancellationTokenSource();
             var stop = running.Token;
             Busy(true);
-            Say("Sending. If nothing moves, check that the plotter is on and online.");
+            Say(note ?? "Sending. If nothing moves, check that the plotter is on and online.");
             new Thread(() =>
             {
                 string result; bool sent = false;
@@ -302,7 +304,7 @@ namespace CutterPlugin
                 {
                     if (unsure && !Answers(target.Address) && !(bool)Dispatcher.Invoke(new Func<bool>(() => SendAnyway(target.Address)))) throw new NoPlotter();
                     Ports.Send(target, data, serial, stop, n => Dispatcher.BeginInvoke(new Action(() => bar.Value = 100.0 * n / data.Length)));
-                    result = target.Kind == PortKind.File ? "Saved " + where : "All data was sent to " + where + ".";
+                    result = target.Kind == PortKind.File ? "Saved " + where : note != null ? "The outline was sent to " + where + ". If the blade stays over the vinyl all the way round, the job fits. The blade then returns to its starting point." : "All data was sent to " + where + ".";
                     sent = target.Kind != PortKind.File;
                 }
                 catch (NoPlotter) { result = "Nothing was sent, because no plotter answered on " + target.Address + ". Choose your plotter in the list above."; }
@@ -345,7 +347,7 @@ namespace CutterPlugin
         void Busy(bool on)
         {
             cut.Content = on ? Ui.IconText(Ui.Stop, "Stop", "OnAccent", 20, 14, true) : Ui.IconText(Ui.Blade, "Cut now", "OnAccent", 20, 14, true);
-            cut.IsEnabled = true; test.IsEnabled = open.IsEnabled = refresh.IsEnabled = port.IsEnabled = !on;
+            cut.IsEnabled = true; trace.IsEnabled = test.IsEnabled = open.IsEnabled = refresh.IsEnabled = port.IsEnabled = !on;
             bar.Value = 0; bar.Visibility = on ? Visibility.Visible : Visibility.Hidden;
         }
 
