@@ -65,7 +65,7 @@ static class Tests
         Check("pen down then PA", p.Count == 1 && Near(p[0].Points[1].X, 10));
         Check("refuses scaling", Throws<FormatException>(() => HpglReader.Parse("IN;SC0,100,0,100;PD5,5;", 40)));
         Check("refuses arcs instead of dropping them", Throws<FormatException>(() => HpglReader.Parse("IN;PD;AA0,0,90;", 40)));
-        Check("test square output", CutJob.ToHpgl(CutJob.TestSquare(), new CutOptions()) == "IN;PA;SP1;PU0,0;PD400,0;PD400,400;PD0,400;PD0,0;PU800,0;SP0;");
+        Check("test square output", CutJob.ToHpgl(CutJob.TestSquare(), new CutOptions()) == "IN;PA;SP1;PU0,400;PD0,0;PD400,0;PD400,400;PD0,400;PU800,0;SP0;");
         Check("speed and force only when asked", CutJob.ToHpgl(CutJob.TestSquare(), new CutOptions { Speed = 20, Force = 80 }).StartsWith("IN;PA;SP1;VS20;FS80;"));
     }
 
@@ -119,7 +119,7 @@ static class Tests
         var m = CutJob.Layout(L, new CutOptions { Mirror = true });
         Check("mirror flips left to right at the origin", Near(m[0].Points[0].X, 20) && Near(m[0].Points[1].X, 0) && Near(m[0].Points[2].Y, 10));
         var c3 = CutJob.Layout(L, new CutOptions { Copies = 3 }); CutJob.Size(c3, out w, out h);
-        Check("three copies with gaps", c3.Count == 3 && Near(w, 70));
+        Check("three copies with gaps", c3.Count == 3 && Near(w, 20) && Near(h, 40));
         var outer = Path(0, 0, 50, 0, 50, 50, 0, 50, 0, 0); var hole = Path(20, 20, 30, 20, 30, 30, 20, 30, 20, 20);
         var o = CutJob.Layout(new List<CutPath> { outer, hole }, new CutOptions());
         CutJob.Size(new[] { o[0] }, out w, out h); Check("inside shape is cut first", Near(w, 10));
@@ -129,7 +129,19 @@ static class Tests
             Check("no negative positions, rotation " + rot, !s.Contains("-"));
         }
         var back = HpglReader.Parse(CutJob.ToHpgl(new List<CutPath> { star }, new CutOptions()), 40); CutJob.Size(back, out w, out h);
-        double w0, h0; CutJob.Size(new[] { star }, out w0, out h0); Check("size survives a round trip", Near(w, w0, 0.05) && Near(h, h0, 0.05));
+        double w0, h0; CutJob.Size(new[] { star }, out w0, out h0); Check("size survives a round trip, a quarter turn on the plotter", Near(w, h0, 0.05) && Near(h, w0, 0.05));
+
+        // A tall "L" on the page: its long side must run along the feed (X), and it must not come out mirrored.
+        var tall = new List<CutPath> { Path(0, 200, 0, 0, 60, 0) };
+        var cut = HpglReader.Parse(CutJob.ToHpgl(tall, new CutOptions()), 40); CutJob.Size(cut, out w, out h);
+        Check("a tall design runs along the feed", Near(w, 200) && Near(h, 60));
+        CutJob.Size(HpglReader.Parse(CutJob.ToHpgl(tall, new CutOptions { Rotate = 90 }), 40), out w, out h);
+        Check("rotate 90 puts it across the vinyl", Near(w, 60) && Near(h, 200));
+        Func<CutPath, double> bend = p => (p.Points[1].X - p.Points[0].X) * (p.Points[2].Y - p.Points[1].Y) - (p.Points[1].Y - p.Points[0].Y) * (p.Points[2].X - p.Points[1].X);
+        Check("not mirrored", bend(cut[0]) * bend(tall[0]) > 0);
+        Check("mirror still mirrors", bend(HpglReader.Parse(CutJob.ToHpgl(tall, new CutOptions { Mirror = true }), 40)[0]) * bend(tall[0]) < 0);
+        string saved = CutJob.ToHpgl(tall, new CutOptions());
+        Check("a saved file cuts the same when opened again", CutJob.ToHpgl(CutJob.FromPlotter(HpglReader.Parse(saved, 40)), new CutOptions()) == saved);
     }
 
     static void Corel()

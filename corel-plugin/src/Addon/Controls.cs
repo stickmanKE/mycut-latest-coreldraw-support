@@ -35,7 +35,7 @@ namespace CutterPlugin
             string exe = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "CutterSend.exe");
             if (!File.Exists(exe) || AssemblyName.GetAssemblyName(exe).Version != Assembly.GetExecutingAssembly().GetName().Version)
                 throw new UserError("The cutter plugin was only partly updated. Close CorelDRAW and every cutter window, then run the setup again.");
-            Process.Start(new ProcessStartInfo(exe, (dark ? "--dark" : "--light") + (plt == null ? "" : " \"" + plt + "\"")) { UseShellExecute = false });
+            Process.Start(new ProcessStartInfo(exe, (dark ? "--dark" : "--light") + (plt == null ? "" : " --design \"" + plt + "\"")) { UseShellExecute = false });
         }
     }
 

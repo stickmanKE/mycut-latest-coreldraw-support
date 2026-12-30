@@ -25,7 +25,8 @@ namespace CutterPlugin.Core
             h = a.Count == 0 ? 0 : a.Max(p => p.Y) - a.Min(p => p.Y);
         }
 
-        /// <summary>Design layout as it will be cut: rotated, mirrored, at the origin, ordered and repeated.</summary>
+        /// <summary>Design layout as it will be cut: rotated, mirrored, at the origin, ordered and repeated.
+        /// X runs across the vinyl and Y along the feed, so copies follow each other down the roll.</summary>
         public static List<CutPath> Layout(IList<CutPath> source, CutOptions o)
         {
             var one = source.Select(p => new CutPath { Points = p.Points.Select(q => Turn(q, o)).ToList() }).ToList();
@@ -37,8 +38,8 @@ namespace CutterPlugin.Core
             var all = new List<CutPath>();
             for (int c = 0; c < Math.Max(1, o.Copies); c++)
             {
-                double dx = c * (w + o.CopyGap);
-                all.AddRange(one.Select(p => new CutPath { Points = p.Points.Select(q => new Pt(q.X + dx, q.Y)).ToList() }));
+                double dy = c * (h + o.CopyGap);
+                all.AddRange(one.Select(p => new CutPath { Points = p.Points.Select(q => new Pt(q.X, q.Y + dy)).ToList() }));
             }
             return all;
         }
@@ -52,7 +53,19 @@ namespace CutterPlugin.Core
             double minX = Math.Min(0, cut.Min(p => p.Points.Min(q => q.X))), minY = Math.Min(0, cut.Min(p => p.Points.Min(q => q.Y)));
             if (minX < 0 || minY < 0)
                 foreach (var p in cut) p.Points = p.Points.Select(q => new Pt(q.X - minX, q.Y - minY)).ToList();
-            return HpglWriter.Write(cut, o.Speed, o.Force, w + 10);
+            double across = cut.Max(p => p.Points.Max(q => q.X));
+            foreach (var p in cut) p.Points = p.Points.Select(q => ToPlotter(q, across)).ToList();
+            return HpglWriter.Write(cut, o.Speed, o.Force, h + 10);
+        }
+
+        /// <summary>A roll plotter's X axis is the feed and its Y axis is the knife carriage: a quarter turn from
+        /// the page. It is a turn, not a swap, because a swap would mirror the design.</summary>
+        static Pt ToPlotter(Pt p, double across) { return new Pt(p.Y, across - p.X); }
+
+        /// <summary>The opposite turn, for files that were already made for a plotter.</summary>
+        public static List<CutPath> FromPlotter(IList<CutPath> paths)
+        {
+            return paths.Select(p => new CutPath { Points = p.Points.Select(q => new Pt(-q.Y, q.X)).ToList() }).ToList();
         }
 
         static Pt Turn(Pt p, CutOptions o)

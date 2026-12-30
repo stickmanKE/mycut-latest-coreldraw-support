@@ -25,7 +25,7 @@ If neither appears, export any custom toolbars, then hold **F8** while CorelDRAW
 2. Select a design in CorelDRAW and press **Cut**.
 3. Choose your plotter. Not sure which one it is? Unplug it, press **Refresh**, and see which entry disappears.
 4. Put scrap vinyl in the plotter and press **Test square**. Measure the square: it should be 10 mm on each side.
-5. If the square is right, check the size and preview of your design, then press **Cut now**.
+5. If the square is right, check the size and preview of your design, then press **Cut now**. The preview shows the design as it lies on the vinyl: left to right is across the vinyl, and top to bottom is along the roll.
 
 ## If something goes wrong
 
@@ -34,6 +34,7 @@ If neither appears, export any custom toolbars, then hold **F8** while CorelDRAW
 | The plotter is not in the list | Use a short USB cable without a hub, switch the plotter off and on, then press **Refresh**. If Windows shows no printer for a USB plotter, install the plotter's printer driver on its USB port, such as `USB001`, then choose that port in the plugin. |
 | The plugin says no plotter answered on a COM port | That port probably belongs to the computer. Choose your plotter in the list. If your plotter is on a 9-pin serial cable, choose **Yes** to send anyway, then press **It cut: remember this port** when it works. |
 | Nothing moves on a COM port | Try 38400 baud instead of 9600, then try **Hardware (RTS/CTS)** flow control. |
+| A design is too wide for the vinyl | Set **Rotate** to 90, so that its long side runs along the roll. |
 | The design comes out back to front | Turn **Mirror** off. It is only for heat transfer vinyl. |
 | Corners are rounded | Turn **Blade offset** on, unless your plotter already has its own offset setting. |
 | Shapes do not close fully | Turn **Overcut** on. |

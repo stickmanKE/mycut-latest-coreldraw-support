@@ -22,7 +22,7 @@ namespace CutterPlugin
         static void Main(string[] args)
         {
             bool? dark = args.Contains("--dark") ? true : args.Contains("--light") ? false : (bool?)null;
-            new Application().Run(new CutterWindow(args.FirstOrDefault(a => !a.StartsWith("--")), dark));
+            new Application().Run(new CutterWindow(args.FirstOrDefault(a => !a.StartsWith("--")), dark, args.Contains("--design")));
         }
     }
 
@@ -53,6 +53,8 @@ namespace CutterPlugin
                 }
             shape.Freeze();
             g.DrawGeometry(null, pen, shape);
+            var note = new FormattedText("\u2190 across the vinyl \u2192", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), 11, (Brush)FindResource("Dim"), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            g.DrawText(note, new Point((ActualWidth - note.Width) / 2, ActualHeight - 22));
         }
     }
 
@@ -77,7 +79,7 @@ namespace CutterPlugin
         static ComboBox Combo(params string[] items) { var c = new ComboBox(); foreach (var i in items) c.Items.Add(i); c.SelectedIndex = 0; return c; }
         static CheckBox Check(string t) { return new CheckBox { Content = Ui.Text(t) }; }
 
-        public CutterWindow(string file, bool? darkLook)
+        public CutterWindow(string file, bool? darkLook, bool fromCorel)
         {
             Resources = Ui.Styles(); Ui.Paint(Resources, true);
             Title = "Cutter " + typeof(CutterWindow).Assembly.GetName().Version.ToString(3); Width = 980; Height = 760; MinWidth = 720; MinHeight = 480; FontFamily = new FontFamily("Segoe UI"); FontSize = 12;
@@ -127,7 +129,7 @@ namespace CutterPlugin
             worked.Click += (s, e) => { lastUsed = SelectedKey(); SaveSettings(); worked.Visibility = Visibility.Collapsed; Say("This port will be chosen next time."); };
             port.SelectionChanged += (s, e) => worked.Visibility = Visibility.Collapsed;
             driver.Click += (s, e) => InstallDriver();
-            open.Click += (s, e) => { var d = new OpenFileDialog { Filter = "Plotter files|*.plt;*.hpgl;*.hpg|All files|*.*" }; if (d.ShowDialog(this) == true) Open(d.FileName); };
+            open.Click += (s, e) => { var d = new OpenFileDialog { Filter = "Plotter files|*.plt;*.hpgl;*.hpg|All files|*.*" }; if (d.ShowDialog(this) == true) Open(d.FileName, false); };
             cut.Click += (s, e) => { if (running != null) running.Cancel(); else Start(design, Options()); };
             test.Click += (s, e) => { var o = Options(); o.Copies = 1; Start(CutJob.TestSquare(), o); };
             Closing += (s, e) =>
@@ -137,7 +139,7 @@ namespace CutterPlugin
                 MessageBox.Show(this, "The job is still being sent. Press Stop first.", Title);
             };
             loading = false;
-            if (file != null) Open(file);
+            if (file != null) Open(file, fromCorel);
             Changed();
         }
 
@@ -162,11 +164,13 @@ namespace CutterPlugin
             return d;
         }
 
-        public void Open(string file)
+        /// <summary>fromCorel: the page as drawn. Any other file was made for a plotter, so it keeps the direction it asks for.</summary>
+        public void Open(string file, bool fromCorel)
         {
             try
             {
                 design = HpglReader.Parse(File.ReadAllText(file, Encoding.ASCII), HpglWriter.UnitsPerMm);
+                if (!fromCorel) design = CutJob.FromPlotter(design);
                 Say(design.Count == 0 ? "That file has no cut lines in it." : "Check the size, preview and plotter, then press Cut now.");
             }
             catch (Exception e) { design = new List<CutPath>(); Say("Could not read the design. " + e.Message); }
@@ -194,7 +198,7 @@ namespace CutterPlugin
             double w, h; CutJob.Size(preview.Paths, out w, out h);
             bool any = design.Count > 0;
             size.Text = any ? string.Format(CultureInfo.CurrentCulture, "{0:0.0} \u00d7 {1:0.0} mm", w, h) : "No design";
-            detail.Text = any ? preview.Paths.Count + (preview.Paths.Count == 1 ? " cut line" : " cut lines") + ", width \u00d7 height as it will be cut" : "";
+            detail.Text = any ? preview.Paths.Count + (preview.Paths.Count == 1 ? " cut line" : " cut lines") + ", width across the vinyl \u00d7 length along the roll" : "";
             empty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
             bool canSend = p != null && p != NotChosen;
             string a;
